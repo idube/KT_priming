@@ -1,0 +1,5 @@
+prime,target,prime_type,target_type,correct_response
+animal,TURTLE,related,word,f
+house,TORQUE,unrelated,word,f
+door,SKIRMS,unrelated,nonword,j
+roof,TRIRQUE,unrelated,nonword,j

@@ -1,0 +1,1273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Tran Lexical Decision + Image Memory Study</title>
+<style>
+  :root {
+    --bg: #f5f5f5;
+    --card: #ffffff;
+    --text: #111827;
+    --muted: #4b5563;
+    --accent: #007acc;
+    --border: #d1d5db;
+    --ok: #3f7f16;
+    --bad: #b91c1c;
+  }
+  body {
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    margin: 0;
+    padding: 20px;
+  }
+  .card {
+    background: var(--card);
+    border-radius: 10px;
+    padding: 24px;
+    max-width: 940px;
+    margin: 0 auto;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+  }
+  h1 { font-size: 24px; margin: 0 0 16px 0; }
+  p { line-height: 1.55; }
+  .hidden { display: none !important; }
+  .btn {
+    padding: 10px 16px;
+    border: none;
+    border-radius: 7px;
+    cursor: pointer;
+    margin-right: 8px;
+    font-size: 15px;
+  }
+  .btn-primary { background: var(--accent); color: white; }
+  .btn-primary:disabled { background: #9ca3af; cursor: not-allowed; }
+  .btn-secondary { background: #d1d5db; color: #111827; }
+  .question-block {
+    margin: 18px 0;
+    padding: 14px;
+    background: #f9fafb;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+  input[type="text"] {
+    width: min(420px, 100%);
+    padding: 9px 10px;
+    font-size: 16px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+  }
+  .instructions {
+    max-width: 780px;
+    margin: 0 auto;
+    text-align: left;
+    font-size: 18px;
+  }
+  .kbd {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    padding: 2px 7px;
+    border-radius: 6px;
+    font-weight: 700;
+  }
+  .progress {
+    height: 8px;
+    background: #e5e7eb;
+    border-radius: 999px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+  .progress > div {
+    height: 100%;
+    background: var(--accent);
+    width: 0;
+    transition: width 0.2s ease;
+  }
+  #trialTitle, #blockTitle { margin-bottom: 10px; }
+  #stimulusDisplay {
+    margin: 24px auto 12px;
+    min-height: 160px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    font-size: 48px;
+    font-weight: 700;
+    color: #111827;
+    border: 2px dashed #cbd5e1;
+    border-radius: 12px;
+    background: #fbfdff;
+    padding: 24px;
+  }
+  #stimulusDisplay.fixation {
+    font-size: 48px;
+    border-color: transparent;
+    background: transparent;
+  }
+  #stimulusDisplay img.single-image {
+    max-width: min(520px, 80vw);
+    max-height: 520px;
+    object-fit: contain;
+  }
+  .choices {
+    display: flex;
+    gap: 14px;
+    margin-top: 18px;
+  }
+  .choice-panel {
+    flex: 1;
+    padding: 18px 14px;
+    border-radius: 10px;
+    border: 1px solid #ddd;
+    background: #fafafa;
+    text-align: center;
+    user-select: none;
+  }
+  .choice-key {
+    font-size: 18px;
+    font-weight: 800;
+    color: #475569;
+    letter-spacing: 0.08em;
+  }
+  .choice-word {
+    margin-top: 10px;
+    font-size: 24px;
+    font-weight: 800;
+  }
+  .image-pair {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 30px;
+    margin: 24px 0 8px;
+  }
+  .image-container {
+    flex: 1;
+    max-width: 360px;
+    text-align: center;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: #f9fafb;
+  }
+  .image-container img {
+    max-width: 100%;
+    max-height: 340px;
+    object-fit: contain;
+  }
+  .image-label {
+    margin-top: 8px;
+    font-weight: 800;
+    color: #334155;
+    letter-spacing: 0.08em;
+  }
+  .feedback {
+    font-size: 40px;
+    font-weight: 800;
+    text-align: center;
+    margin: 36px 0;
+  }
+  .feedback.correct { color: var(--ok); }
+  .feedback.incorrect { color: var(--bad); }
+  .meta {
+    margin-top: 20px;
+    color: var(--muted);
+    font-size: 13px;
+    text-align: center;
+  }
+  .warning {
+    border-left: 4px solid #f59e0b;
+    background: #fffbeb;
+    padding: 10px 12px;
+    border-radius: 8px;
+    color: #78350f;
+  }
+</style>
+</head>
+<body>
+
+<div class="card" id="screen-splash">
+  <h1>Welcome to the experiment</h1>
+  <p>This study has two tasks. You will memorize dot-pattern images and complete a lexical decision task with word pairs.</p>
+  <button class="btn btn-primary" id="splashBtn">Load experiment</button>
+</div>
+
+<div class="card hidden" id="screen-instructions-memory">
+  <h1>Instructions</h1>
+  <div class="instructions">
+    <p>Welcome to the experiment.</p>
+    <p>In this experiment, you will have two different tasks.</p>
+    <p>In the first task, you will be shown an image with a pattern of dots that you have to memorise.</p>
+    <p>After a couple of iterations of the second task, you will have to select the pattern that you saw from the options given.</p>
+    <p>If the LEFT image is the correct image, press the <span class="kbd">F</span> key. If the RIGHT image is the correct image, press the <span class="kbd">J</span> key.</p>
+    <p>Press Continue to continue instructions.</p>
+  </div>
+  <button class="btn btn-primary" id="memoryInstructionsNextBtn">Continue</button>
+</div>
+
+<div class="card hidden" id="screen-instructions-word">
+  <h1>Instructions</h1>
+  <div class="instructions">
+    <p>In the second task, you will see a series of two words.</p>
+    <p>The first word will be lowercase and the second word will be uppercase. Your task is to decide whether the uppercase word that you see is a valid word or not.</p>
+    <p>If the uppercase word IS a valid word, press the <span class="kbd">F</span> key. If the uppercase word IS NOT a valid word, press the <span class="kbd">J</span> key.</p>
+    <p>You will first complete a short practice phase.</p>
+  </div>
+  <button class="btn btn-primary" id="wordInstructionsNextBtn">Begin practice</button>
+</div>
+
+<div class="card hidden" id="screen-task">
+  <div class="progress"><div id="progressBar"></div></div>
+  <h1 id="blockTitle">Task</h1>
+  <div id="trialTitle" class="meta"></div>
+  <div id="stimulusDisplay">+</div>
+  <div class="choices hidden" id="wordChoices">
+    <div class="choice-panel">
+      <div class="choice-key">F</div>
+      <div class="choice-word">Word</div>
+    </div>
+    <div class="choice-panel">
+      <div class="choice-key">J</div>
+      <div class="choice-word">Nonword</div>
+    </div>
+  </div>
+</div>
+
+<div class="card hidden" id="screen-image-choice">
+  <div class="progress"><div id="imageProgressBar"></div></div>
+  <h1 id="imageChoiceTitle">Which image did you see?</h1>
+  <p class="meta">Press <span class="kbd">F</span> for the left image or <span class="kbd">J</span> for the right image.</p>
+  <div class="image-pair">
+    <div class="image-container">
+      <img id="leftImage" alt="Left choice" />
+      <div class="image-label">F / LEFT</div>
+    </div>
+    <div class="image-container">
+      <img id="rightImage" alt="Right choice" />
+      <div class="image-label">J / RIGHT</div>
+    </div>
+  </div>
+</div>
+
+<div class="card hidden" id="screen-start-main">
+  <h1>Practice complete</h1>
+  <div class="instructions">
+    <p>Great job! The practice phase is now over.</p>
+    <p>The main experiment will begin shortly.</p>
+    <p>Press Continue when you're ready to continue.</p>
+  </div>
+  <button class="btn btn-primary" id="startMainBtn">Continue</button>
+</div>
+
+<div class="card hidden" id="screen-demographics">
+  <h1>Final question</h1>
+  <div class="instructions">
+    <p><strong>Did you grow up being exposed to a language other than English in your household by your family members?</strong></p>
+    <div class="question-block">
+      <label><input type="radio" name="otherLanguageExposure" value="Yes"> Yes</label><br>
+      <label><input type="radio" name="otherLanguageExposure" value="No"> No</label>
+    </div>
+    <button class="btn btn-primary" id="demographicsSubmitBtn" disabled>Submit response</button>
+  </div>
+</div>
+
+<div class="card hidden" id="screen-finish">
+  <h1>You have now completed the task!</h1>
+  <p>Thank you for your time and assistance.</p>
+  <p class="warning hidden" id="saveWarning">Some rows may not have reached Google Sheets.</p>
+</div>
+
+<script>
+/* =========================================================
+   CONFIG
+   =========================================================
+   This version draws from four CSV source files:
+   - practice_images.csv: practice image-memory rows
+   - practice.csv: practice word-trial rows
+   - stimuli_images.csv: main image-memory rows, one row per possible block
+   - stimuli.csv: main word-trial rows, randomly assigned into blocks
+
+   Image CSVs should include columns such as:
+   - show_image or study_image
+   - image1/left_image and image2/right_image, OR a foil_image/distractor_image column
+   - correct_response optional; if omitted, the script tries to infer F/J by matching the study image
+
+   Word CSVs can use either of these formats:
+   1. Long format, one row per displayed word trial:
+      - prime
+      - target
+      - correct_response, word_correct, correct, corrAns, etc.
+   2. Wide priming format, one source row expanded into four displayed trials:
+      - word_target
+      - nonword_target
+      - related_prime
+      - unrelated_prime
+========================================================= */
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwX3aLKq8U-Ns9KV67PrCGw8Qt_SnhzDH-1LmyFzrIYLkcggC6jq9eomvLp7LyWMPgz/exec";
+const TARGET_SPREADSHEET_ID = "1bYZf29Zw_74UoQ1tZ4psvchdh-nOecD5_j8TSCGl1Mg";
+const TARGET_SPREADSHEET_URL = "https://docs.google.com/spreadsheets/d/1bYZf29Zw_74UoQ1tZ4psvchdh-nOecD5_j8TSCGl1Mg/edit?gid=0#gid=0";
+
+const CONFIG = {
+  dataBase: "../data",
+  imageBase: "../data",
+  practiceImageCsv: "practice_images.csv",
+  practiceWordCsv: "practice_words.csv",
+  mainImageCsv: "stimuli_images.csv",
+  mainWordCsv: "stimuli_words.csv",
+  sourceExperiment: "dube_html_limited_sources",
+
+  // How many image-memory blocks to run. The source image CSV can contain a larger pool.
+  // With the current package, 16 blocks + 80 expanded word trials = 5 word trials per block.
+  numMainBlocks: 16,
+
+  // If null, all rows in mainWordCsv are shuffled and distributed as evenly as possible across blocks.
+  // If a number, that many word trials are randomly drawn without replacement for each block.
+  wordTrialsPerBlock: null,
+
+  // For wide-format word CSVs, display generated word/nonword targets in uppercase,
+  // matching the original PsychoPy/PsychoJS lexical-decision task.
+  uppercaseGeneratedTargets: true,
+
+  fixationMs: 500,
+  primeMs: 400,
+  imageStudyMs: 1000,
+  feedbackMs: 500,
+  interTrialMs: 250,
+  responseKeys: ["f", "j"],
+  leftKey: "f",
+  rightKey: "j",
+  wordKey: "f",
+  nonwordKey: "j",
+};
+
+
+// These aliases make local testing more forgiving. You can use the clean names
+// below, while ChatGPT/browser downloads that add "(1)" will still load.
+const CSV_FILE_FALLBACKS = {
+  "practice_images.csv": ["practice_images.csv", "practice_images(1).csv"],
+  "practice_words.csv": ["practice_words.csv", "practice_words(1).csv", "practice.csv", "practice(1).csv"],
+  "stimuli_images.csv": ["stimuli_images.csv", "stimuli_images(1).csv"],
+  "stimuli_words.csv": ["stimuli_words.csv", "stimuli_words(1).csv", "stimuli.csv", "stimuli(1).csv", "hert&mem_priming_full_trials.csv"],
+};
+
+const IMAGE_FIELD_ALIASES = {
+  study: ["show_image", "showImage", "ShowImage", "study_image", "studyImage", "StudyImage", "image", "Image", "target_image", "targetImage", "correct_image", "correctImage"],
+  left: ["image1", "Image1", "left_image", "leftImage", "LeftImage", "left", "Left", "choice_left", "choiceLeft"],
+  right: ["image2", "Image2", "right_image", "rightImage", "RightImage", "right", "Right", "choice_right", "choiceRight"],
+  foil: ["foil_image", "foilImage", "FoilImage", "distractor_image", "distractorImage", "wrong_image", "wrongImage", "other_image", "otherImage"],
+  correct: ["correct_response", "CorrectResponse", "correct response", "correct", "Correct", "corrAns", "correct_answer", "correctAnswer", "correct_image_response", "correct_side", "correctSide", "image_correct", "ImageCorrect"]
+};
+
+const WORD_FIELD_ALIASES = {
+  prime: ["prime", "Prime"],
+  target: ["target", "Target"],
+  correct: ["correct_response", "CorrectResponse", "correct response", "correct", "Correct", "corrAns", "correct_answer", "correctAnswer", "word_correct", "WordCorrect"],
+  targetType: ["target_type", "TargetType", "target type", "lexicality", "target_lexicality"],
+  sourceId: ["trial", "Trial", "trial_id", "TrialID", "item", "item_id", "source_trial"],
+  wordTarget: ["word_target", "WordTarget", "word target", "real_word_target", "realWordTarget"],
+  nonwordTarget: ["nonword_target", "NonwordTarget", "nonword target", "non_word_target", "non-word target"],
+  relatedPrime: ["related_prime", "RelatedPrime", "related prime"],
+  unrelatedPrime: ["unrelated_prime", "UnrelatedPrime", "unrelated prime"]
+};
+
+const State = {
+  participantId: "",
+  sessionId: `session-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
+  practiceImageRows: [],
+  practiceWordTrials: [],
+  mainImageRows: [],
+  mainWordTrials: [],
+  assignedBlocks: [],
+  rowsLocal: [],
+  awaiting: null,
+  responseStartMs: null,
+  totalMainWordTrials: 0,
+  completedMainWordTrials: 0,
+  currentPhase: "idle",
+  practiceImageSourceFile: "",
+  practiceImageFallbackUsed: false,
+  skippedImageRows: [],
+  imageUrlCache: {},
+};
+
+/* =========================================================
+   GENERAL HELPERS
+========================================================= */
+function $(id){ return document.getElementById(id); }
+function show(id){ $(id).classList.remove("hidden"); }
+function hide(id){ $(id).classList.add("hidden"); }
+function hideAll(){
+  ["screen-splash", "screen-instructions-memory", "screen-instructions-word", "screen-task", "screen-image-choice", "screen-start-main", "screen-demographics", "screen-finish"].forEach(hide);
+}
+function sleep(ms){ return new Promise(resolve => setTimeout(resolve, ms)); }
+function nowMs(){ return performance.now(); }
+function shuffle(a){
+  for(let i = a.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+function randomChoice(values){ return values[Math.floor(Math.random() * values.length)]; }
+function generateParticipantId(){ return String(Math.floor(100000 + Math.random() * 900000)); }
+function clean(v){ return String(v ?? "").trim(); }
+function norm(v){ return clean(v).toLowerCase(); }
+function looseName(v){ return norm(v).replace(/[^a-z0-9]/g, ""); }
+function isAbsoluteUrl(path){ return /^https?:\/\//i.test(clean(path)); }
+function joinBase(base, path){
+  path = clean(path);
+  if(!path || isAbsoluteUrl(path) || path.startsWith("data:") || path.startsWith("blob:")) return path;
+  return base.replace(/\/$/, "") + "/" + path.replace(/^\.\//, "").replace(/^\//, "");
+}
+function resolveCsv(path){ return joinBase(CONFIG.dataBase, clean(path).replace(/\.xlsx$/i, ".csv")); }
+function csvPathCandidates(path){
+  const cleaned = clean(path).replace(/\.xlsx$/i, ".csv");
+  const fallback = CSV_FILE_FALLBACKS[cleaned] || [cleaned];
+  const withNumberedCopy = cleaned.replace(/(\.csv)$/i, "(1)$1");
+  return Array.from(new Set([...fallback, cleaned, withNumberedCopy])).filter(Boolean);
+}
+function imagePathCandidates(path){
+  const original = clean(path).replace(/\\/g, "/");
+  if(!original) return [];
+  const file = original.split("/").pop();
+  const numberedFile = file.replace(/(\.[^/.]+)$/i, "(1)$1");
+  const noImages = original.replace(/^images\//i, "");
+  const candidates = [
+    original,
+    noImages,
+    `images/${file}`,
+    file,
+    original.replace(file, numberedFile),
+    `images/${numberedFile}`,
+    numberedFile,
+  ];
+  return Array.from(new Set(candidates.filter(Boolean)));
+}
+function resolveImage(path){
+  const cached = State.imageUrlCache[clean(path)];
+  if(cached) return cached;
+  return joinBase(CONFIG.imageBase, imagePathCandidates(path)[0] || path);
+}
+function canLoadImageUrl(url){
+  return new Promise(resolve => {
+    if(!url) { resolve(false); return; }
+    const img = new Image();
+    let settled = false;
+    const done = ok => {
+      if(settled) return;
+      settled = true;
+      resolve(ok);
+    };
+    img.onload = () => done(true);
+    img.onerror = () => done(false);
+    img.src = url;
+    setTimeout(() => done(false), 4000);
+  });
+}
+async function getResolvedImageUrl(path){
+  const key = clean(path);
+  if(State.imageUrlCache[key]) return State.imageUrlCache[key];
+  for(const candidate of imagePathCandidates(path)){
+    const url = joinBase(CONFIG.imageBase, candidate);
+    if(await canLoadImageUrl(url)){
+      State.imageUrlCache[key] = url;
+      return url;
+    }
+  }
+  State.imageUrlCache[key] = "";
+  throw new Error(`Could not load image ${path}. Tried: ${imagePathCandidates(path).join(", ")}`);
+}
+function normalizePathForCompare(path){
+  const s = clean(path).replace(/\\/g, "/").replace(/^\.\//, "").toLowerCase();
+  return s.split("?")[0].split("#")[0];
+}
+function pathsMatch(a, b){
+  const aa = normalizePathForCompare(a);
+  const bb = normalizePathForCompare(b);
+  if(!aa || !bb) return false;
+  return aa === bb || aa.endsWith("/" + bb) || bb.endsWith("/" + aa);
+}
+function getField(row, names, fallback = ""){
+  const exact = Object.create(null);
+  const loose = Object.create(null);
+  for(const key of Object.keys(row || {})){
+    exact[norm(key)] = key;
+    loose[looseName(key)] = key;
+  }
+  for(const name of names){
+    const exactKey = exact[norm(name)];
+    if(exactKey !== undefined) return clean(row[exactKey]);
+    const looseKey = loose[looseName(name)];
+    if(looseKey !== undefined) return clean(row[looseKey]);
+  }
+  return fallback;
+}
+function rowSourceIndex(row){ return row?.__row_index ?? ""; }
+function responseLabelFromKey(key){
+  if(key === CONFIG.wordKey) return "word";
+  if(key === CONFIG.nonwordKey) return "nonword";
+  return key;
+}
+function computeCorrect(responseKey, responseLabel, correctValue){
+  const c = norm(correctValue);
+  if(!c) return "";
+  if(c === responseKey) return "yes";
+  if(c === responseLabel) return "yes";
+  if(c === "word" && responseKey === CONFIG.wordKey) return "yes";
+  if(c === "nonword" && responseKey === CONFIG.nonwordKey) return "yes";
+  if(c === "left" && responseKey === CONFIG.leftKey) return "yes";
+  if(c === "right" && responseKey === CONFIG.rightKey) return "yes";
+  if(["f", "j", "word", "nonword", "left", "right"].includes(c)) return "no";
+  return "";
+}
+
+function wordSourceId(row){
+  return getField(row, WORD_FIELD_ALIASES.sourceId, rowSourceIndex(row));
+}
+
+function displayTargetForGeneratedTrial(value){
+  const s = clean(value);
+  return CONFIG.uppercaseGeneratedTargets ? s.toUpperCase() : s;
+}
+
+function makeCanonicalLongWordTrial(row, sourceFile){
+  const prime = getField(row, WORD_FIELD_ALIASES.prime);
+  const target = getField(row, WORD_FIELD_ALIASES.target);
+  if(!prime || !target) return null;
+
+  let correctResponse = getField(row, WORD_FIELD_ALIASES.correct);
+  const targetType = getField(row, WORD_FIELD_ALIASES.targetType);
+
+  // If the row tells us lexicality but not the response key, infer the key from CONFIG.
+  if(!correctResponse){
+    const tt = norm(targetType);
+    if(tt === "word") correctResponse = CONFIG.wordKey;
+    if(tt === "nonword" || tt === "non-word") correctResponse = CONFIG.nonwordKey;
+  }
+
+  return {
+    ...row,
+    word_format: "long_prime_target",
+    word_source_file: sourceFile,
+    word_source_id: wordSourceId(row),
+    word_source_row_index: rowSourceIndex(row),
+    generated_trial_id: getField(row, ["trial_id", "TrialID", "trial", "Trial", "item", "item_id"], rowSourceIndex(row)),
+    prime,
+    original_target: target,
+    target: displayTargetForGeneratedTrial(target),
+    target_type: targetType,
+    correct_response: correctResponse,
+  };
+}
+
+function makeCanonicalWideWordTrials(row, sourceFile){
+  const wordTarget = getField(row, WORD_FIELD_ALIASES.wordTarget);
+  const nonwordTarget = getField(row, WORD_FIELD_ALIASES.nonwordTarget);
+  const relatedPrime = getField(row, WORD_FIELD_ALIASES.relatedPrime);
+  const unrelatedPrime = getField(row, WORD_FIELD_ALIASES.unrelatedPrime);
+
+  if(!wordTarget && !nonwordTarget && !relatedPrime && !unrelatedPrime) return null;
+  if(!wordTarget || !nonwordTarget || !relatedPrime || !unrelatedPrime){
+    throw new Error(`${sourceFile} row ${rowSourceIndex(row)} appears to use wide word-trial format, but needs word_target, nonword_target, related_prime, and unrelated_prime.`);
+  }
+
+  const baseId = wordSourceId(row);
+  const specs = [
+    { target_type: "word", target: wordTarget, prime_type: "related", prime: relatedPrime, correct_response: CONFIG.wordKey, correct_response_label: "word" },
+    { target_type: "word", target: wordTarget, prime_type: "unrelated", prime: unrelatedPrime, correct_response: CONFIG.wordKey, correct_response_label: "word" },
+    { target_type: "nonword", target: nonwordTarget, prime_type: "related", prime: relatedPrime, correct_response: CONFIG.nonwordKey, correct_response_label: "nonword" },
+    { target_type: "nonword", target: nonwordTarget, prime_type: "unrelated", prime: unrelatedPrime, correct_response: CONFIG.nonwordKey, correct_response_label: "nonword" },
+  ];
+
+  return specs.map((spec, i) => ({
+    ...row,
+    word_format: "wide_word_nonword_by_related_unrelated",
+    word_source_file: sourceFile,
+    word_source_id: baseId,
+    word_source_row_index: rowSourceIndex(row),
+    generated_trial_id: `${baseId}_${spec.target_type}_${spec.prime_type}`,
+    generated_trial_index_within_source_row: i + 1,
+    prime: spec.prime,
+    target: displayTargetForGeneratedTrial(spec.target),
+    target_type: spec.target_type,
+    prime_type: spec.prime_type,
+    correct_response: spec.correct_response,
+    correct_response_label: spec.correct_response_label,
+  }));
+}
+
+function normalizeWordTrials(rows, sourceFile){
+  const out = [];
+  for(const row of rows){
+    const wideTrials = makeCanonicalWideWordTrials(row, sourceFile);
+    if(wideTrials){
+      out.push(...wideTrials);
+      continue;
+    }
+
+    const longTrial = makeCanonicalLongWordTrial(row, sourceFile);
+    if(longTrial){
+      out.push(longTrial);
+      continue;
+    }
+
+    throw new Error(`${sourceFile} row ${rowSourceIndex(row)} does not match a supported word-trial format. Use either prime/target columns or word_target/nonword_target/related_prime/unrelated_prime columns.`);
+  }
+  return out;
+}
+
+/* Robust enough CSV parser for quoted commas and doubled quotes. */
+function parseCSV(text){
+  text = String(text || "").replace(/^\uFEFF/, "");
+  const rows = [];
+  let row = [];
+  let field = "";
+  let inQuotes = false;
+  for(let i = 0; i < text.length; i++){
+    const ch = text[i];
+    const next = text[i + 1];
+    if(inQuotes){
+      if(ch === '"' && next === '"') { field += '"'; i++; }
+      else if(ch === '"') inQuotes = false;
+      else field += ch;
+    } else {
+      if(ch === '"') inQuotes = true;
+      else if(ch === ',') { row.push(field); field = ""; }
+      else if(ch === '\n') { row.push(field); rows.push(row); row = []; field = ""; }
+      else if(ch === '\r') { /* ignore */ }
+      else field += ch;
+    }
+  }
+  row.push(field);
+  rows.push(row);
+  while(rows.length && rows[rows.length - 1].every(cell => clean(cell) === "")) rows.pop();
+  if(rows.length < 1) return [];
+
+  const headers = rows[0].map(h => clean(h));
+  return rows.slice(1)
+    .filter(cells => cells.some(cell => clean(cell) !== ""))
+    .map((cells, i) => {
+      const obj = { __row_index: i + 1 };
+      headers.forEach((h, j) => { obj[h || `column_${j + 1}`] = clean(cells[j]); });
+      return obj;
+    });
+}
+
+async function loadCSV(path){
+  const tried = [];
+  for(const candidate of csvPathCandidates(path)){
+    const url = resolveCsv(candidate);
+    tried.push(url);
+    try {
+      const response = await fetch(url, { cache: "no-store" });
+      if(response.ok){
+        console.log(`Loaded CSV ${url}`);
+        return parseCSV(await response.text());
+      }
+    } catch (err) {
+      // Try the next candidate. A final error with all attempted paths is thrown below.
+    }
+  }
+  throw new Error(`Could not load CSV for ${path}. Tried: ${tried.join(", ")}`);
+}
+
+function updateProgress(done, total){
+  const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+  $("progressBar").style.width = `${pct}%`;
+  $("imageProgressBar").style.width = `${pct}%`;
+}
+
+function sendToGoogleSheet(row){
+  const payload = {
+    ...row,
+    participant_id: State.participantId,
+    session_id: State.sessionId,
+    spreadsheet_id: TARGET_SPREADSHEET_ID,
+    spreadsheet_url: TARGET_SPREADSHEET_URL,
+    source_experiment: CONFIG.sourceExperiment,
+    timestamp_iso: new Date().toISOString(),
+  };
+  State.rowsLocal.push(payload);
+
+  const params = new URLSearchParams();
+  for(const [k, v] of Object.entries(payload)) params.append(k, String(v ?? ""));
+
+  fetch(SCRIPT_URL, {
+    method: "POST",
+    mode: "no-cors",
+    headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
+    body: params.toString(),
+    keepalive: true,
+  }).catch(err => {
+    console.error("Google Sheet POST error:", err);
+    $("saveWarning").classList.remove("hidden");
+    if(navigator.sendBeacon){
+      const blob = new Blob([params.toString()], { type: "application/x-www-form-urlencoded;charset=UTF-8" });
+      navigator.sendBeacon(SCRIPT_URL, blob);
+    }
+  });
+}
+
+function rowsToCsv(rows){
+  const headers = Array.from(rows.reduce((set, row) => {
+    Object.keys(row).forEach(key => set.add(key));
+    return set;
+  }, new Set()));
+  const esc = value => {
+    const s = String(value ?? "");
+    return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  return [headers.join(","), ...rows.map(row => headers.map(h => esc(row[h])).join(","))].join("\n");
+}
+
+/* =========================================================
+   DISPLAY HELPERS
+========================================================= */
+function setStimulusText(text, className = ""){
+  const display = $("stimulusDisplay");
+  display.className = className;
+  display.textContent = text;
+}
+async function setStimulusImage(src){
+  const display = $("stimulusDisplay");
+  display.className = "";
+  display.innerHTML = "";
+  const img = document.createElement("img");
+  img.className = "single-image";
+  img.src = await getResolvedImageUrl(src);
+  img.alt = "Image to memorize";
+  display.appendChild(img);
+}
+function setWordChoicesVisible(visible){
+  $("wordChoices").classList.toggle("hidden", !visible);
+}
+function showFeedback(correct){
+  setWordChoicesVisible(false);
+  const display = $("stimulusDisplay");
+  display.className = `feedback ${correct ? "correct" : "incorrect"}`;
+  display.textContent = correct ? "Correct!" : "Incorrect!";
+}
+function waitForKey(validKeys){
+  return new Promise(resolve => {
+    State.awaiting = { validKeys, resolve };
+    State.responseStartMs = nowMs();
+  });
+}
+
+/* =========================================================
+   ASSIGNMENT HELPERS
+========================================================= */
+function buildImageAssignment(row, sourceFile, blockIndex, phase){
+  const studyImage = getField(row, IMAGE_FIELD_ALIASES.study);
+  let leftImage = getField(row, IMAGE_FIELD_ALIASES.left);
+  let rightImage = getField(row, IMAGE_FIELD_ALIASES.right);
+  const foilImage = getField(row, IMAGE_FIELD_ALIASES.foil);
+  let correctResponse = getField(row, IMAGE_FIELD_ALIASES.correct);
+
+  if((!leftImage || !rightImage) && studyImage && foilImage){
+    if(Math.random() < 0.5){
+      leftImage = studyImage;
+      rightImage = foilImage;
+      if(!correctResponse) correctResponse = CONFIG.leftKey;
+    } else {
+      leftImage = foilImage;
+      rightImage = studyImage;
+      if(!correctResponse) correctResponse = CONFIG.rightKey;
+    }
+  }
+
+  if(!leftImage && studyImage) leftImage = studyImage;
+  if(!rightImage && foilImage) rightImage = foilImage;
+
+  if(!studyImage){
+    throw new Error(`${sourceFile} row ${rowSourceIndex(row)} is missing a study image column such as show_image or study_image.`);
+  }
+  if(!leftImage || !rightImage){
+    throw new Error(`${sourceFile} row ${rowSourceIndex(row)} needs either left/right image columns or a study image plus foil_image/distractor_image.`);
+  }
+
+  if(!correctResponse){
+    if(pathsMatch(studyImage, leftImage)) correctResponse = CONFIG.leftKey;
+    else if(pathsMatch(studyImage, rightImage)) correctResponse = CONFIG.rightKey;
+  }
+
+  return {
+    phase,
+    block_index: blockIndex,
+    image_source_file: sourceFile,
+    image_source_row_index: rowSourceIndex(row),
+    image_source_id: getField(row, ["image_id", "ImageID", "item", "item_id", "trial_id", "Trial"], rowSourceIndex(row)),
+    study_image: studyImage,
+    left_image: leftImage,
+    right_image: rightImage,
+    correct_response: correctResponse,
+    row,
+  };
+}
+
+async function filterUsableImageRows(rows, sourceFile, phase){
+  const usable = [];
+  const skipped = [];
+  for(const row of rows){
+    try {
+      const assignment = buildImageAssignment(row, sourceFile, rowSourceIndex(row), phase);
+      await getResolvedImageUrl(assignment.study_image);
+      await getResolvedImageUrl(assignment.left_image);
+      await getResolvedImageUrl(assignment.right_image);
+      usable.push(row);
+    } catch (err) {
+      skipped.push({ source_file: sourceFile, source_row_index: rowSourceIndex(row), reason: err.message });
+      console.warn(`Skipping ${sourceFile} row ${rowSourceIndex(row)}: ${err.message}`);
+    }
+  }
+  State.skippedImageRows.push(...skipped);
+  return usable;
+}
+
+function buildMainBlockAssignments(){
+  const availableImages = shuffle([...State.mainImageRows]);
+  const requestedBlocks = CONFIG.numMainBlocks === null ? availableImages.length : Number(CONFIG.numMainBlocks);
+  const numBlocks = Math.min(requestedBlocks, availableImages.length);
+  if(numBlocks <= 0) throw new Error("No main image rows are available to create blocks.");
+
+  const selectedImageRows = availableImages.slice(0, numBlocks);
+  const imageAssignments = selectedImageRows.map((row, i) => buildImageAssignment(row, CONFIG.mainImageCsv, i + 1, "main"));
+
+  const shuffledWords = shuffle([...State.mainWordTrials]);
+  let wordChunks = [];
+  if(CONFIG.wordTrialsPerBlock === null){
+    const base = Math.floor(shuffledWords.length / numBlocks);
+    const remainder = shuffledWords.length % numBlocks;
+    let offset = 0;
+    for(let i = 0; i < numBlocks; i++){
+      const count = base + (i < remainder ? 1 : 0);
+      wordChunks.push(shuffledWords.slice(offset, offset + count));
+      offset += count;
+    }
+  } else {
+    const perBlock = Number(CONFIG.wordTrialsPerBlock);
+    const needed = perBlock * numBlocks;
+    if(shuffledWords.length < needed){
+      throw new Error(`main word CSV has ${shuffledWords.length} rows, but ${needed} are needed for ${numBlocks} blocks x ${perBlock} trials.`);
+    }
+    for(let i = 0; i < numBlocks; i++){
+      wordChunks.push(shuffledWords.slice(i * perBlock, (i + 1) * perBlock));
+    }
+  }
+
+  return imageAssignments.map((imageAssignment, i) => {
+    const wordTrials = wordChunks[i] || [];
+    return {
+      ...imageAssignment,
+      word_source_file: CONFIG.mainWordCsv,
+      word_trials: wordTrials,
+      word_source_row_indices: wordTrials.map(row => row.word_source_row_index ?? rowSourceIndex(row)).join(";"),
+      word_generated_trial_ids: wordTrials.map(row => row.generated_trial_id ?? rowSourceIndex(row)).join(";"),
+      word_source_ids: wordTrials.map(row => row.word_source_id ?? rowSourceIndex(row)).join(";"),
+      word_trial_count: wordTrials.length,
+    };
+  });
+}
+
+function sendBlockAssignmentRow(block){
+  sendToGoogleSheet({
+    phase: "main",
+    routine: "block_assignment",
+    block_index: block.block_index,
+    image_source_file: block.image_source_file,
+    image_source_row_index: block.image_source_row_index,
+    image_source_id: block.image_source_id,
+    study_image: block.study_image,
+    left_image: block.left_image,
+    right_image: block.right_image,
+    correct_response: block.correct_response,
+    word_source_file: block.word_source_file,
+    word_source_row_indices: block.word_source_row_indices,
+    word_generated_trial_ids: block.word_generated_trial_ids,
+    word_source_ids: block.word_source_ids,
+    word_trial_count: block.word_trial_count,
+  });
+}
+
+/* =========================================================
+   WORD TRIALS
+========================================================= */
+async function runWordTrial(trial, context){
+  hideAll();
+  show("screen-task");
+  setWordChoicesVisible(false);
+
+  const prime = getField(trial, WORD_FIELD_ALIASES.prime);
+  const target = getField(trial, WORD_FIELD_ALIASES.target);
+  const correctResponse = getField(trial, WORD_FIELD_ALIASES.correct);
+
+  if(!prime || !target){
+    throw new Error(`${context.wordSourceFile || "word CSV"} row ${rowSourceIndex(trial)} needs prime and target columns.`);
+  }
+
+  $("blockTitle").textContent = context.title;
+  $("trialTitle").textContent = context.subtitle || "";
+  updateProgress(context.done ?? 0, context.total ?? 1);
+
+  setStimulusText("+", "fixation");
+  await sleep(CONFIG.fixationMs);
+
+  setStimulusText(prime);
+  await sleep(CONFIG.primeMs);
+
+  setStimulusText(target);
+  setWordChoicesVisible(true);
+  const response = await waitForKey(CONFIG.responseKeys);
+  const responseKey = response.key;
+  const rtMs = Math.round(response.rtMs);
+  const responseLabel = responseLabelFromKey(responseKey);
+  const isCorrect = computeCorrect(responseKey, responseLabel, correctResponse);
+
+  sendToGoogleSheet({
+    ...trial,
+    phase: context.phase,
+    routine: "word_trial",
+    block_index: context.blockIndex ?? "",
+    block_image_source_file: context.imageSourceFile ?? "",
+    block_image_source_row_index: context.imageSourceRowIndex ?? "",
+    block_image_source_id: context.imageSourceId ?? "",
+    block_study_image: context.studyImage ?? "",
+    word_source_file: trial.word_source_file ?? context.wordSourceFile ?? "",
+    word_source_row_index: trial.word_source_row_index ?? rowSourceIndex(trial),
+    word_source_id: trial.word_source_id ?? "",
+    generated_trial_id: trial.generated_trial_id ?? "",
+    generated_trial_index_within_source_row: trial.generated_trial_index_within_source_row ?? "",
+    word_format: trial.word_format ?? "",
+    word_trial_index: context.wordTrialIndex ?? "",
+    prime,
+    target,
+    prime_type: trial.prime_type ?? getField(trial, ["prime_type", "PrimeType", "condition", "Condition"]),
+    target_type: trial.target_type ?? getField(trial, WORD_FIELD_ALIASES.targetType),
+    correct_response: correctResponse,
+    response_key: responseKey,
+    response_label: responseLabel,
+    is_correct: isCorrect,
+    reaction_time_ms: rtMs,
+  });
+
+  setWordChoicesVisible(false);
+
+  if(context.feedback){
+    showFeedback(isCorrect === "yes");
+    await sleep(CONFIG.feedbackMs);
+  } else {
+    setStimulusText("");
+    await sleep(CONFIG.interTrialMs);
+  }
+}
+
+async function runWordTrialList(trials, contextBase){
+  const randomized = shuffle([...trials]);
+  for(let i = 0; i < randomized.length; i++){
+    await runWordTrial(randomized[i], {
+      ...contextBase,
+      wordTrialIndex: i + 1,
+      done: contextBase.doneStart !== undefined ? contextBase.doneStart + i : i,
+      total: contextBase.total ?? randomized.length,
+      subtitle: contextBase.subtitleBuilder ? contextBase.subtitleBuilder(i, randomized.length) : `Trial ${i + 1} of ${randomized.length}`,
+    });
+  }
+}
+
+/* =========================================================
+   IMAGE MEMORY ROUTINES
+========================================================= */
+async function showStudyImage(imageAssignment, context){
+  hideAll();
+  show("screen-task");
+  setWordChoicesVisible(false);
+  $("blockTitle").textContent = context.title;
+  $("trialTitle").textContent = context.subtitle || "";
+  updateProgress(context.done ?? 0, context.total ?? 1);
+  await setStimulusImage(imageAssignment.study_image);
+  await sleep(CONFIG.imageStudyMs);
+  sendToGoogleSheet({
+    ...imageAssignment.row,
+    phase: context.phase,
+    routine: "study_image",
+    block_index: context.blockIndex ?? "",
+    image_source_file: imageAssignment.image_source_file,
+    image_source_row_index: imageAssignment.image_source_row_index,
+    image_source_id: imageAssignment.image_source_id,
+    shown_image: imageAssignment.study_image,
+    left_image: imageAssignment.left_image,
+    right_image: imageAssignment.right_image,
+    correct_response: imageAssignment.correct_response,
+  });
+}
+
+async function runImageChoice(imageAssignment, context){
+  hideAll();
+  show("screen-image-choice");
+  $("imageChoiceTitle").textContent = context.title || "Which image did you see?";
+  updateProgress(context.done ?? 0, context.total ?? 1);
+  $("leftImage").src = await getResolvedImageUrl(imageAssignment.left_image);
+  $("rightImage").src = await getResolvedImageUrl(imageAssignment.right_image);
+
+  const response = await waitForKey(CONFIG.responseKeys);
+  const responseKey = response.key;
+  const choiceSide = responseKey === CONFIG.leftKey ? "left" : "right";
+  const chosenImage = choiceSide === "left" ? imageAssignment.left_image : imageAssignment.right_image;
+  const isCorrect = computeCorrect(responseKey, choiceSide, imageAssignment.correct_response);
+
+  sendToGoogleSheet({
+    ...imageAssignment.row,
+    phase: context.phase,
+    routine: "image_choice",
+    block_index: context.blockIndex ?? "",
+    image_source_file: imageAssignment.image_source_file,
+    image_source_row_index: imageAssignment.image_source_row_index,
+    image_source_id: imageAssignment.image_source_id,
+    study_image: imageAssignment.study_image,
+    left_image: imageAssignment.left_image,
+    right_image: imageAssignment.right_image,
+    chosen_image: chosenImage,
+    response_key: responseKey,
+    choice_side: choiceSide,
+    correct_response: imageAssignment.correct_response,
+    is_correct: isCorrect,
+    reaction_time_ms: Math.round(response.rtMs),
+  });
+}
+
+/* =========================================================
+   FLOW
+========================================================= */
+async function loadAllCoreData(){
+  const practiceImageRowsRaw = await loadCSV(CONFIG.practiceImageCsv);
+  const practiceWordRowsRaw = await loadCSV(CONFIG.practiceWordCsv);
+  const mainImageRowsRaw = await loadCSV(CONFIG.mainImageCsv);
+  const mainWordRowsRaw = await loadCSV(CONFIG.mainWordCsv);
+
+  State.practiceWordTrials = normalizeWordTrials(practiceWordRowsRaw, CONFIG.practiceWordCsv);
+  State.mainWordTrials = normalizeWordTrials(mainWordRowsRaw, CONFIG.mainWordCsv);
+
+  State.mainImageRows = await filterUsableImageRows(mainImageRowsRaw, CONFIG.mainImageCsv, "main");
+  State.practiceImageRows = await filterUsableImageRows(practiceImageRowsRaw, CONFIG.practiceImageCsv, "practice");
+  State.practiceImageSourceFile = CONFIG.practiceImageCsv;
+  State.practiceImageFallbackUsed = false;
+
+  // If the uploaded practice image CSV is missing or has word columns by accident,
+  // use the main image pool for the practice image-memory trial so the test can run.
+  if(State.practiceImageRows.length === 0){
+    State.practiceImageRows = State.mainImageRows;
+    State.practiceImageSourceFile = CONFIG.mainImageCsv;
+    State.practiceImageFallbackUsed = true;
+  }
+
+  if(State.practiceImageRows.length === 0) throw new Error(`${CONFIG.practiceImageCsv} has no usable image rows, and no usable fallback rows were found in ${CONFIG.mainImageCsv}.`);
+  if(State.practiceWordTrials.length === 0) throw new Error(`${CONFIG.practiceWordCsv} has no usable word trials after expanding rows.`);
+  if(State.mainImageRows.length === 0) throw new Error(`${CONFIG.mainImageCsv} has no usable image rows after checking image files.`);
+  if(State.mainWordTrials.length === 0) throw new Error(`${CONFIG.mainWordCsv} has no usable word trials after expanding rows.`);
+
+  State.assignedBlocks = buildMainBlockAssignments();
+  State.totalMainWordTrials = State.assignedBlocks.reduce((sum, block) => sum + block.word_trial_count, 0);
+
+  sendToGoogleSheet({
+    phase: "setup",
+    routine: "experiment_loaded",
+    practice_image_source_file: State.practiceImageSourceFile,
+    practice_image_rows_loaded: practiceImageRowsRaw.length,
+    practice_image_rows_usable: State.practiceImageRows.length,
+    practice_image_fallback_used: State.practiceImageFallbackUsed ? "yes" : "no",
+    practice_word_source_file: CONFIG.practiceWordCsv,
+    practice_word_rows_loaded: practiceWordRowsRaw.length,
+    practice_word_trials_after_expansion: State.practiceWordTrials.length,
+    main_image_source_file: CONFIG.mainImageCsv,
+    main_image_rows_loaded: mainImageRowsRaw.length,
+    main_image_rows_usable: State.mainImageRows.length,
+    skipped_image_rows_count: State.skippedImageRows.length,
+    skipped_image_rows: State.skippedImageRows.map(r => `${r.source_file}:${r.source_row_index}`).join(";"),
+    main_word_source_file: CONFIG.mainWordCsv,
+    main_word_rows_loaded: mainWordRowsRaw.length,
+    main_word_trials_after_expansion: State.mainWordTrials.length,
+    main_blocks_assigned: State.assignedBlocks.length,
+    main_word_trials_assigned: State.totalMainWordTrials,
+    num_main_blocks_config: CONFIG.numMainBlocks ?? "all_image_rows",
+    word_trials_per_block_config: CONFIG.wordTrialsPerBlock ?? "evenly_distribute_all_word_rows",
+  });
+}
+async function beginExperiment(){
+  State.participantId = generateParticipantId();
+  const btn = $("splashBtn");
+  btn.disabled = true;
+  btn.textContent = "Loading experiment...";
+  try {
+    await loadAllCoreData();
+    hideAll();
+    show("screen-instructions-memory");
+  } catch (err) {
+    console.error(err);
+    alert(`Experiment files could not be loaded. Check CSV filenames/paths and browser console.\n\n${err.message}`);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Load experiment";
+  }
+}
+
+async function runPractice(){
+  const practiceImageRow = randomChoice(State.practiceImageRows);
+  const practiceImage = buildImageAssignment(practiceImageRow, State.practiceImageSourceFile, "practice", "practice");
+
+  await showStudyImage(practiceImage, {
+    phase: "practice",
+    title: "Practice image",
+    subtitle: "Memorize this image",
+    blockIndex: "practice",
+    done: 0,
+    total: Math.max(State.practiceWordTrials.length, 1),
+  });
+
+  await runWordTrialList(State.practiceWordTrials, {
+    phase: "practice",
+    title: "Practice lexical decision",
+    feedback: true,
+    total: State.practiceWordTrials.length,
+    wordSourceFile: CONFIG.practiceWordCsv,
+    imageSourceFile: State.practiceImageSourceFile,
+    imageSourceRowIndex: practiceImage.image_source_row_index,
+    imageSourceId: practiceImage.image_source_id,
+    studyImage: practiceImage.study_image,
+    subtitleBuilder: (i, n) => `Practice trial ${i + 1} of ${n}`,
+  });
+
+  await runImageChoice(practiceImage, {
+    phase: "practice",
+    title: "Practice memory check",
+    blockIndex: "practice",
+  });
+
+  hideAll();
+  show("screen-start-main");
+}
+
+async function runMainExperiment(){
+  State.completedMainWordTrials = 0;
+
+  for(let blockIndex = 0; blockIndex < State.assignedBlocks.length; blockIndex++){
+    const block = State.assignedBlocks[blockIndex];
+    sendBlockAssignmentRow(block);
+
+    await showStudyImage(block, {
+      phase: "main",
+      title: `Block ${blockIndex + 1} of ${State.assignedBlocks.length}`,
+      subtitle: "Memorize this image",
+      blockIndex: block.block_index,
+      done: State.completedMainWordTrials,
+      total: State.totalMainWordTrials || 1,
+    });
+
+    await runWordTrialList(block.word_trials, {
+      phase: "main",
+      title: `Block ${blockIndex + 1} of ${State.assignedBlocks.length}: lexical decision`,
+      blockIndex: block.block_index,
+      imageSourceFile: block.image_source_file,
+      imageSourceRowIndex: block.image_source_row_index,
+      imageSourceId: block.image_source_id,
+      studyImage: block.study_image,
+      wordSourceFile: block.word_source_file,
+      feedback: false,
+      total: State.totalMainWordTrials || block.word_trials.length,
+      doneStart: State.completedMainWordTrials,
+      subtitleBuilder: (i, n) => `Word trial ${i + 1} of ${n} in this block`,
+    });
+    State.completedMainWordTrials += block.word_trials.length;
+
+    await runImageChoice(block, {
+      phase: "main",
+      title: `Block ${blockIndex + 1} memory check`,
+      blockIndex: block.block_index,
+      done: State.completedMainWordTrials,
+      total: State.totalMainWordTrials || 1,
+    });
+  }
+
+  showDemographicQuestion();
+}
+
+function showDemographicQuestion(){
+  hideAll();
+  const selected = document.querySelector('input[name="otherLanguageExposure"]:checked');
+  if(selected) selected.checked = false;
+  $("demographicsSubmitBtn").disabled = true;
+  show("screen-demographics");
+}
+
+function submitDemographicQuestion(){
+  const selected = document.querySelector('input[name="otherLanguageExposure"]:checked');
+  if(!selected){
+    alert("Please select Yes or No before continuing.");
+    return;
+  }
+
+  sendToGoogleSheet({
+    phase: "demographics",
+    routine: "language_background_question",
+    question: "Did you grow up being exposed to a language other than English in your household by your family members?",
+    other_language_exposure_household_family: selected.value,
+  });
+
+  finishExperiment();
+}
+
+function finishExperiment(){
+  sendToGoogleSheet({
+    phase: "final",
+    routine: "finished",
+    total_rows_recorded_locally: State.rowsLocal.length + 1,
+  });
+  hideAll();
+  show("screen-finish");
+}
+
+/* =========================================================
+   EVENT LISTENERS
+========================================================= */
+$("splashBtn").addEventListener("click", beginExperiment);
+$("memoryInstructionsNextBtn").addEventListener("click", () => { hideAll(); show("screen-instructions-word"); });
+$("wordInstructionsNextBtn").addEventListener("click", () => { runPractice().catch(handleFatalError); });
+$("startMainBtn").addEventListener("click", () => { runMainExperiment().catch(handleFatalError); });
+
+$("demographicsSubmitBtn").addEventListener("click", submitDemographicQuestion);
+document.querySelectorAll('input[name="otherLanguageExposure"]').forEach(input => {
+  input.addEventListener("change", () => { $("demographicsSubmitBtn").disabled = false; });
+});
+
+$("leftImage").addEventListener("click", () => resolveAwaitingKey("f"));
+$("rightImage").addEventListener("click", () => resolveAwaitingKey("j"));
+
+document.addEventListener("keydown", e => {
+  const key = e.key.toLowerCase();
+  if(key === "escape"){
+    finishExperiment();
+    return;
+  }
+  resolveAwaitingKey(key);
+});
+
+function resolveAwaitingKey(key){
+  if(!State.awaiting) return;
+  if(!State.awaiting.validKeys.includes(key)) return;
+  const awaiting = State.awaiting;
+  State.awaiting = null;
+  awaiting.resolve({ key, rtMs: nowMs() - State.responseStartMs });
+}
+
+function handleFatalError(err){
+  console.error(err);
+  alert(`The experiment stopped because a required file or value was missing.\n\n${err.message}`);
+  $("saveWarning").classList.remove("hidden");
+  hideAll();
+  show("screen-finish");
+}
+
+</script>
+</body>
+</html>

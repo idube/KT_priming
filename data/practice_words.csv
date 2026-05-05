@@ -1,0 +1,5 @@
+trial,target,prime,target_type,correct_response
+1,turtle,animal,word,f
+2,skirms,door,nonword,j
+3,torque,house,word,f
+4,trirque,roof,nonword,j
